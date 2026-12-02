@@ -1,30 +1,12 @@
-# -*- coding: utf-8 -*-
-"""
-Лабораторная работа 3. Задача о ходе коня.
-
-- доска произвольного размера N x M (вводится на форме);
-- начальная позиция коня – поля ввода или клик по доске;
-- поиск обхода по правилу Варнсдорфа + перебор с возвратом,
-  если правило заводит в тупик (с отсечением заведомых тупиков);
-- если обхода нет – выводится сообщение (с причиной);
-- результат: номера ходов на доске (статика) и анимация движения коня.
-
-Только стандартная библиотека. Запуск:  python lab3_knight.py
-"""
 import random
 import time
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 MOVES = ((1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2))
-TIME_LIMIT = 10.0          # секунд на перебор
+TIME_LIMIT = 10.0
 
-
-# ----------------------------------------------------------------------
-#  Алгоритм
-# ----------------------------------------------------------------------
 def free_moves(x, y, n, m, board):
-    """Поля, куда конь может пойти из (x, y) и где он ещё не был."""
     res = []
     for dx, dy in MOVES:
         nx, ny = x + dx, y + dy
@@ -34,20 +16,9 @@ def free_moves(x, y, n, m, board):
 
 
 def knight_tour(n, m, sx, sy):
-    """
-    Поиск обхода доски n (ширина) x m (высота) конём из поля (sx, sy), отсчёт с 0.
-    1) Известные теоремы о неразрешимости (проверка мгновенная).
-    2) Перебор с возвратом, ходы в порядке правила Варнсдорфа, с отсечением тупиков.
-       На маленьких досках он успевает перебрать всё и доказать, что решения нет.
-    3) Если перебор затянулся – перезапуски со случайным выбором среди
-       равноценных по Варнсдорфу ходов.
-    Возвращает (список полей | None, причина).
-    """
     total = n * m
-    # Если число полей нечётное, обход возможен только с полей «большего» цвета
     if total % 2 == 1 and (sx + sy) % 2 == 1:
         return None, "parity"
-    # Доска 4 x K: с полей двух внутренних линий обхода не существует
     if n == 4 and m > 4 and sx in (1, 2) or m == 4 and n > 4 and sy in (1, 2):
         return None, "four"
 
@@ -64,10 +35,6 @@ def knight_tour(n, m, sx, sy):
 
 
 def search(n, m, sx, sy, deadline, prune=False, max_nodes=None, rnd=None):
-    """
-    Перебор с возвратом. Возвращает (путь, "ok") | (None, "none") – решений нет |
-    (None, "timeout") – кончилось время или лимит узлов.
-    """
     total = n * m
     board = [[0] * n for _ in range(m)]
     board[sy][sx] = 1
@@ -81,11 +48,6 @@ def search(n, m, sx, sy, deadline, prune=False, max_nodes=None, rnd=None):
         return cand
 
     def hopeless(x, y):
-        """
-        Отсечение тупиков: каждое непосещённое поле должно оставаться достижимым.
-        Поле, в которое можно попасть только одним ходом, станет концом маршрута –
-        а конец у маршрута один. Конь стоит на (x, y).
-        """
         ends = 0
         for cy in range(m):
             for cx in range(n):
@@ -101,7 +63,6 @@ def search(n, m, sx, sy, deadline, prune=False, max_nodes=None, rnd=None):
                     ends += 1
                 if ends > 1:
                     return True
-        # все непосещённые поля должны быть связаны с текущим положением коня
         left = total - len(path)
         seen, queue = {(x, y)}, [(x, y)]
         while queue:
@@ -112,8 +73,8 @@ def search(n, m, sx, sy, deadline, prune=False, max_nodes=None, rnd=None):
                     queue.append(p)
         return len(seen) - 1 < left
 
-    use_prune = prune and total <= 150  # на больших досках правило Варнсдорфа справляется само
-    stack = [ordered(sx, sy)]           # для каждого шага – ещё не опробованные ходы
+    use_prune = prune and total <= 150
+    stack = [ordered(sx, sy)]
     nodes = 0
     while stack:
         if len(path) == total:
@@ -127,19 +88,15 @@ def search(n, m, sx, sy, deadline, prune=False, max_nodes=None, rnd=None):
             board[y][x] = len(path) + 1
             path.append((x, y))
             if use_prune and len(path) < total and hopeless(x, y):
-                stack.append([])       # тупик – этот ход сразу откатится
+                stack.append([])
             else:
                 stack.append(ordered(x, y))
-        else:                          # тупик – откат на шаг назад
+        else:
             stack.pop()
             x, y = path.pop()
             board[y][x] = 0
     return None, "none"
 
-
-# ----------------------------------------------------------------------
-#  Интерфейс
-# ----------------------------------------------------------------------
 AREA = 560
 LIGHT, DARK = "#eeeeee", "#c85000"
 
@@ -151,7 +108,7 @@ class KnightApp:
         root.resizable(False, False)
         self.n, self.m = 8, 8
         self.path = []
-        self.step = 0              # сколько ходов показано
+        self.step = 0
         self.playing = False
         self.after_id = None
 
@@ -203,7 +160,6 @@ class KnightApp:
 
         self.draw()
 
-    # --- ввод ------------------------------------------------------------
     def read_int(self, key, lo, hi):
         try:
             v = int(self.vars[key].get())
@@ -230,7 +186,6 @@ class KnightApp:
             self.vars["y"].set(str(self.m - row))
             self.reset()
 
-    # --- решение ---------------------------------------------------------
     def solve(self):
         try:
             n = self.read_int("n", 1, 30)
@@ -271,7 +226,6 @@ class KnightApp:
         self.set_step(1)
         self.toggle_play()
 
-    # --- анимация --------------------------------------------------------
     def toggle_play(self):
         if not self.path:
             return
@@ -318,7 +272,7 @@ class KnightApp:
         self.lbl_info.config(text="")
         self.draw()
 
-    # --- рисование -------------------------------------------------------
+
     def geometry(self):
         s = (AREA - 40) / max(self.n, self.m)
         ox = (AREA - s * self.n) / 2
